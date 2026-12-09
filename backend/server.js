@@ -69,9 +69,9 @@ app.post("/api/ai", requireUser, aiLimiter, async (req, res) => {
 });
 
 // Serve config.js from environment variables so no code edits are needed (public values only).
-app.get("/config.js", (_req, res) => {
+app.get("/config.js", (req, res) => {
   res.type("application/javascript").set("Cache-Control", "no-store")
-    .send(`window.FINORA_CONFIG=${JSON.stringify({ SUPABASE_URL: SUPABASE_URL || "", SUPABASE_ANON_KEY: SUPABASE_ANON_KEY || "", API_URL: "" })};`);
+    .send(`window.FINORA_CONFIG=${JSON.stringify({ SUPABASE_URL: SUPABASE_URL || "", SUPABASE_ANON_KEY: SUPABASE_ANON_KEY || "", API_URL: `${req.protocol}://${req.get("host")}` })};`);
 });
 
 app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
