@@ -2557,6 +2557,7 @@
     function setAvatar() { const b = document.getElementById('profile-btn'); if (b) { const n = session ? ((session.user.user_metadata && session.user.user_metadata.name) || session.user.email || 'U') : 'A'; b.textContent = n[0].toUpperCase(); b.title = session ? 'Signed in as ' + session.user.email : 'Sign in'; } }
     async function onAuth(event) {
       setAvatar(); if (window.finoraAIBadge) window.finoraAIBadge();
+      if (sb && !session && event !== 'PASSWORD_RECOVERY' && !document.getElementById('au-overlay')) openAuthModal('in');
       if (event === 'PASSWORD_RECOVERY') return openAuthModal('reset');
       if (session && !syncReady && event !== 'TOKEN_REFRESHED' && event !== 'USER_UPDATED') { const ok = await pullAll(); if (ok && document.getElementById('au-overlay')) document.getElementById('au-overlay').remove(); }
     }
@@ -2577,8 +2578,8 @@
     // ---------- Account modal: sign in / sign up / forgot password / set new password / account ----------
     function openAuthModal(initialMode) {
       const old = document.getElementById('au-overlay'); if (old) old.remove();
-      let mode = initialMode || (session ? 'account' : 'in'), busy = false;
-      const o = document.createElement('div'); o.id = 'au-overlay'; o.className = 'fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4';
+      let mode = initialMode || (session ? 'account' : 'in'), busy = false; const locked = !session;
+      const o = document.createElement('div'); o.id = 'au-overlay'; o.className = 'fixed inset-0 z-50 ' + (locked ? 'bg-[#0b0f17]' : 'bg-black/60') + ' flex items-center justify-center p-4';
       o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
       const inp = 'w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-600 bg-transparent text-sm outline-none focus:ring-2 focus:ring-[#54D6A0]';
       const btn = 'w-full py-2.5 rounded-xl bg-[#54D6A0] text-[#101D32] font-semibold text-sm disabled:opacity-60';
@@ -2604,7 +2605,7 @@
         if (m.includes('already registered')) return 'An account with this email already exists. Try signing in.'; if (m.includes('rate') || m.includes('too many')) return 'Too many attempts. Please wait a minute and try again.';
         if (m.includes('failed to fetch') || m.includes('network')) return 'Network problem. Check your connection and try again.'; return e.message; };
       const draw = () => {
-        o.innerHTML = '<div class="card-surface bg-white dark:bg-[#172742] rounded-2xl p-5 w-full max-w-sm space-y-3">' + views[mode]() + (mode === 'in' || mode === 'up' || mode === 'account' || mode === 'forgot' ? close : '') + '</div>';
+        o.innerHTML = '<div class="card-surface bg-white dark:bg-[#172742] rounded-2xl p-5 w-full max-w-sm space-y-3">' + views[mode]() + (!locked && (mode === 'in' || mode === 'up' || mode === 'account' || mode === 'forgot') ? close : '') + '</div>';
         const f = o.querySelector('input'); if (f) setTimeout(() => f.focus(), 30);
       };
       async function submit() {
@@ -2634,13 +2635,13 @@
         }
       }
       o.addEventListener('click', e => {
-        const t = e.target; if (t === o || t.id === 'au-x') return o.remove();
+        const t = e.target; if ((t === o && !locked) || t.id === 'au-x') return o.remove();
         if (t.dataset.mode) { mode = t.dataset.mode; draw(); }
         if (t.dataset.show) { const i = o.querySelector('#' + t.dataset.show), show = i.type === 'password'; i.type = show ? 'text' : 'password'; t.textContent = show ? 'Hide' : 'Show'; }
-        if (t.id === 'au-out') { t.disabled = true; sb.auth.signOut().then(() => { o.remove(); showToast('Signed out.'); }); }
+        if (t.id === 'au-out') { t.disabled = true; sb.auth.signOut().then(() => { o.remove(); showToast('Signed out.'); openAuthModal('in'); }); }
       });
       o.addEventListener('submit', e => { e.preventDefault(); submit(); });
-      o.addEventListener('keydown', e => { if (e.key === 'Escape' && mode !== 'reset') o.remove(); });
+      o.addEventListener('keydown', e => { if (e.key === 'Escape' && mode !== 'reset' && !locked) o.remove(); });
       draw(); document.body.appendChild(o);
     }
     window.openAuthModal = openAuthModal;
@@ -2914,3 +2915,4 @@
   </script>
 </body>
 </html>
+
